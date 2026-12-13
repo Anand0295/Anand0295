@@ -18,8 +18,3 @@ anand = {
 }
 ```
 
-#### Contributions
-
-<div align="center">
-  <img src="https://ghchart.rshah.org/2ea043/Anand0295" alt="Anand0295 Contribution Graph" width="100%" />
-</div>

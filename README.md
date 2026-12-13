@@ -14,7 +14,7 @@
 anand = {
     "role": "Machine Learning & Python Engineer",
     "location": "India",
-    "code": ["Python", "SQL", "TypeScript"],
+    "code": ["Python", "SQL"],
     "ml_dl": ["PyTorch", "scikit-learn", "XGBoost", "OpenCV", "YOLO"],
     "apps_and_infra": ["Streamlit", "FastAPI", "Docker", "GitHub Actions", "Git"],
     "domains": ["Medical Imaging (CT & Echo)", "Space Telemetry", "Computer Vision"],

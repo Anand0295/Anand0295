@@ -2,7 +2,7 @@
 
 ```python
 anand = {
-    "role": "ML & Data Analytics Developer",
+    "role": "Ai & Data Analytics Developer",
     "location": "India",
     "core_skills": ["Python", "SQL", "Power BI", "Git"],
     "data_libraries": ["NumPy", "Pandas", "Matplotlib", "Seaborn"],

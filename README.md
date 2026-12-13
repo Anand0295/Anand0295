@@ -15,6 +15,7 @@ anand = {
         "Space AI",
         "Computer Vision AI",
     ],
+    "latest_web_build": "https://anand0295.github.io/lost-messages/",
 }
 ```
 

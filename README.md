@@ -35,6 +35,9 @@
 
 | Project | Focus & Engineering Highlights | Tech Stack |
 | :--- | :--- | :--- |
+| [**EchoNet Ejection Fraction**](https://github.com/Anand0295/EchoNet_Ejection_Fraction) | Predicts left-ventricular ejection fraction from 10,030 echocardiogram videos with a Kinetics-400 `R(2+1)D-18` video CNN | Python, PyTorch, OpenCV, Streamlit |
+| [**Brain Bleed Detection CT**](https://github.com/Anand0295/Brain_Bleed_Detection_CT) | Detects 5 intracranial hemorrhage subtypes across 25,000+ RSNA CT exams using 3-window HU contrast & patient-disjoint splits | Python, PyTorch, Medical Imaging, Streamlit |
+| [**Coronary PCI Simulator**](https://github.com/Anand0295/pci-simulator) | Interactive 3D browser simulator for right-radial coronary stenting with procedural telemetry & Web Audio feedback | TypeScript, Three.js, Vite, Web Audio |
 | [**NASA Kepler Exoplanet Classifier**](https://github.com/Anand0295/NASA_Kepler_Exoplanet_Classifier) | Classifies 9,564 Kepler transit signals with host-star `GroupShuffleSplit` anti-leakage design & benchmarked ML/LSTM pipelines | Python, scikit-learn, XGBoost, PyTorch, Streamlit |
 | [**NASA TESS Exoplanet Vetting**](https://github.com/Anand0295/NASA_TESS_Exoplanet_Vetting) | Vets 8,183 TESS transit candidates (`CP`/`KP` vs `FP`/`FA`) with `GroupKFold` star-ID splitting & candidate ranking | Python, scikit-learn, XGBoost, PyTorch, Streamlit |
 | [**NASA Asteroid Hazard Tracker**](https://github.com/Anand0295/NASA_Asteroid_Hazard_Tracker) | Ingests paginated NASA NeoWs close-approach telemetry and benchmarks classifiers for Potentially Hazardous Asteroids | Python, REST API, scikit-learn, PyTorch, Streamlit |

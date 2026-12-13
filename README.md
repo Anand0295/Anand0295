@@ -1,77 +1,142 @@
-# Hi, I'm Anand!
+### Welcome to Anand's Hub
 
-**Machine Learning & Python Engineer** · Building predictive pipelines, medical imaging & computer vision models, and interactive data applications.
+Explore my open-source contributions, machine learning pipelines, and data analytics projects.
 
-[![GitHub Followers](https://img.shields.io/github/followers/Anand0295?label=Follow%20%40Anand0295&style=for-the-badge&color=238636&logo=github)](https://github.com/Anand0295?tab=followers)
-[![X](https://img.shields.io/badge/Follow-%40suranxiety-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/suranxiety)
-[![Profile Views](https://komarev.com/ghpvc/?username=Anand0295&style=for-the-badge&color=6366f1)](https://github.com/Anand0295)
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <br />
+      <strong>32</strong><br />
+      <sub>PUBLIC REPOS</sub>
+      <br /><br />
+    </td>
+    <td align="center" width="25%">
+      <br />
+      <strong>18</strong><br />
+      <sub>MERGED PRS</sub>
+      <br /><br />
+    </td>
+    <td align="center" width="25%">
+      <br />
+      <strong>9</strong><br />
+      <sub>FOLLOWERS</sub>
+      <br /><br />
+    </td>
+    <td align="center" width="25%">
+      <br />
+      <strong>3</strong><br />
+      <sub>YEARS ACTIVE</sub>
+      <br /><br />
+    </td>
+  </tr>
+</table>
 
 ---
 
-### A little more about me...
+#### Contributions
+
+<div align="center">
+  <img src="https://ghchart.rshah.org/2ea043/Anand0295" alt="Anand0295 Contribution Graph" width="100%" />
+</div>
+
+---
+
+#### A little more about me...
 
 ```python
 anand = {
-    "role": "Machine Learning & Python Engineer",
+    "role": "ML & Data Analytics Developer",
     "location": "India",
-    "code": ["Python", "SQL"],
-    "ml_dl": ["PyTorch", "scikit-learn", "XGBoost", "OpenCV", "YOLO"],
-    "apps_and_infra": ["Streamlit", "FastAPI", "Docker", "GitHub Actions", "Git"],
-    "domains": ["Medical Imaging (CT & Echo)", "Space Telemetry", "Computer Vision"],
-    "current_focus": "Shipping leak-free ML systems & open-source Python contributions",
+    "core_skills": ["Python", "SQL", "Power BI", "Git"],
+    "data_libraries": ["NumPy", "Pandas", "Matplotlib", "Seaborn"],
+    "ml_and_apps": ["scikit-learn", "Streamlit"],
+    "currently_learning": ["Deep Learning", "NLP", "GenAI"],
+    "interested_domains": [
+        "FinTech AI",
+        "Med AI",
+        "Quant AI",
+        "Space AI",
+        "Computer Vision AI",
+    ],
 }
 ```
 
 ---
 
-### Core Technologies
-
-<p>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch" />
-  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn" />
-  <img src="https://img.shields.io/badge/XGBoost-189FDD?style=for-the-badge&logo=xgboost&logoColor=white" alt="XGBoost" />
-  <img src="https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white" alt="OpenCV" />
-  <img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="Pandas" />
-  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" alt="NumPy" />
-  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit" />
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
-  <img src="https://img.shields.io/badge/SQL-4479A1?style=for-the-badge&logo=postgresql&logoColor=white" alt="SQL" />
-  <img src="https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white" alt="Git" />
-</p>
-
----
-
-### GitHub Metrics & Languages
-
-<div align="center">
-  <img height="190" src="https://github-readme-stats.vercel.app/api?username=Anand0295&show_icons=true&theme=tokyonight&bg_color=0d1117&border_color=30363d&include_all_commits=true" alt="Anand0295 GitHub Stats" />
-  <img height="190" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Anand0295&layout=donut&theme=tokyonight&bg_color=0d1117&border_color=30363d" alt="Top Languages Donut" />
-</div>
-
-<div align="center">
-  <img src="https://streak-stats.demolab.com?user=Anand0295&theme=tokyonight&background=0d1117&border=30363d" alt="GitHub Streak" />
-</div>
+<table>
+  <tr>
+    <td width="52%" valign="top">
+      <strong>CORE TECHNOLOGIES</strong><br /><br />
+      <img src="https://img.shields.io/badge/Python-161b22?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python" />
+      <img src="https://img.shields.io/badge/SQL-161b22?style=for-the-badge&logo=postgresql&logoColor=4479A1" alt="SQL" />
+      <img src="https://img.shields.io/badge/Power%20BI-161b22?style=for-the-badge&logo=powerbi&logoColor=F2C811" alt="Power BI" />
+      <img src="https://img.shields.io/badge/scikit--learn-161b22?style=for-the-badge&logo=scikitlearn&logoColor=F7931E" alt="scikit-learn" />
+      <img src="https://img.shields.io/badge/Pandas-161b22?style=for-the-badge&logo=pandas&logoColor=150458" alt="Pandas" />
+      <img src="https://img.shields.io/badge/NumPy-161b22?style=for-the-badge&logo=numpy&logoColor=4DABCF" alt="NumPy" />
+      <img src="https://img.shields.io/badge/Matplotlib-161b22?style=for-the-badge&logo=plotly&logoColor=11557C" alt="Matplotlib" />
+      <img src="https://img.shields.io/badge/Seaborn-161b22?style=for-the-badge&logo=python&logoColor=4C72B0" alt="Seaborn" />
+      <img src="https://img.shields.io/badge/Streamlit-161b22?style=for-the-badge&logo=streamlit&logoColor=FF4B4B" alt="Streamlit" />
+      <img src="https://img.shields.io/badge/Git-161b22?style=for-the-badge&logo=git&logoColor=F05032" alt="Git" />
+      <br /><br />
+      <strong>CURRENTLY LEARNING</strong><br />
+      <sub>Deep Learning · NLP · GenAI · Computer Vision AI</sub>
+    </td>
+    <td width="48%" align="center" valign="middle">
+      <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Anand0295&layout=donut&theme=dark&bg_color=0d1117&hide_border=true" alt="Top Languages Donut" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-### Notable Projects
+#### Notable Projects
 
-| Project | Engineering Highlights | Stack |
-| :--- | :--- | :--- |
-| [**EchoNet Ejection Fraction**](https://github.com/Anand0295/EchoNet_Ejection_Fraction) | Predicts left-ventricular ejection fraction across 10,030 EchoNet-Dynamic videos using a Kinetics-400 `R(2+1)D-18` spatiotemporal CNN | Python, PyTorch, OpenCV, Streamlit |
-| [**Brain Bleed Detection CT**](https://github.com/Anand0295/Brain_Bleed_Detection_CT) | Multi-label intracranial hemorrhage classifier over 25,000+ RSNA head CT exams with 3-window HU contrast & patient-disjoint splits | Python, PyTorch, Medical Imaging, Streamlit |
-| [**Coronary PCI Simulator**](https://github.com/Anand0295/pci-simulator) | Interactive 3D browser simulator for right-radial coronary stenting with procedural telemetry & Web Audio synthesis | TypeScript, Three.js, Vite, Web Audio |
-| [**NASA Kepler Exoplanet Classifier**](https://github.com/Anand0295/NASA_Kepler_Exoplanet_Classifier) | Classifies 9,564 Kepler transit signals using host-star `GroupShuffleSplit` anti-leakage splits & ML/LSTM benchmarks | Python, scikit-learn, XGBoost, PyTorch, Streamlit |
-| [**NASA TESS Exoplanet Vetting**](https://github.com/Anand0295/NASA_TESS_Exoplanet_Vetting) | Vets 8,183 TESS transit candidates (`CP`/`KP` vs `FP`/`FA`) with `GroupKFold` star-ID splits & candidate ranking | Python, scikit-learn, XGBoost, PyTorch, Streamlit |
-| [**NASA Asteroid Hazard Tracker**](https://github.com/Anand0295/NASA_Asteroid_Hazard_Tracker) | Ingests paginated NASA NeoWs close-approach telemetry and benchmarks classifiers for Potentially Hazardous Asteroids | Python, REST API, scikit-learn, PyTorch, Streamlit |
-| [**YODAVI**](https://github.com/Anand0295/YODAVI) | Real-time object detection pipeline processing live camera streams | Python, YOLO, OpenCV |
-| [**Deeplearning_IDS**](https://github.com/Anand0295/Deeplearning_IDS) | Deep learning models for network intrusion detection and traffic classification | Python, Deep Learning |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/Stock_Market_Risk">Stock_Market_Risk</a></strong> &nbsp; <sub><code>Python · Quant / FinTech</code></sub><br />
+      S&amp;P 500 stock risk, return, moving averages, and Sharpe ratio dashboard.
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/Loan_Classification">Loan_Classification</a></strong> &nbsp; <sub><code>Python · FinTech ML</code></sub><br />
+      Credit risk exploratory analysis and scikit-learn loan approval classification.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/Heart_Disease_Prediction_System">Heart_Disease_Prediction_System</a></strong> &nbsp; <sub><code>Python · Med AI</code></sub><br />
+      Clinical feature exploration and cardiovascular risk classification pipeline.
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/NASA_Kepler_Exoplanet_Classifier">NASA_Kepler_Exoplanet_Classifier</a></strong> &nbsp; <sub><code>Python · Space AI</code></sub><br />
+      Kepler exoplanet transit vetting with leak-free host-star grouping and Streamlit UI.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/NASA_Asteroid_Hazard_Tracker">NASA_Asteroid_Hazard_Tracker</a></strong> &nbsp; <sub><code>Python · Space AI</code></sub><br />
+      Near-Earth asteroid close-approach telemetry analyzer powered by NASA NeoWs data.
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/NYC_Airbnb_Prices">NYC_Airbnb_Prices</a></strong> &nbsp; <sub><code>Python · Data Analytics</code></sub><br />
+      Geospatial listing exploration and nightly price prediction model.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/Data_Science_Salaries">Data_Science_Salaries</a></strong> &nbsp; <sub><code>Python · Analytics</code></sub><br />
+      Data Science Salaries 2023 exploration, dashboard, and salary predictor.
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://github.com/Anand0295/World_Happiness_Report">World_Happiness_Report</a></strong> &nbsp; <sub><code>Python · Statistics</code></sub><br />
+      Factor correlation and standardized regression explorer across global happiness metrics.
+    </td>
+  </tr>
+</table>
 
 ---
 
-### Open Source Contributions
+#### Open Source & Connect
 
-- [**MasterAffan/OptiFit**](https://github.com/MasterAffan/OptiFit) — Built an autonomous MediaPipe pose estimation server ([#88](https://github.com/MasterAffan/OptiFit/pull/88)), WebRTC signaling server ([#87](https://github.com/MasterAffan/OptiFit/pull/87)), and integration documentation ([#89](https://github.com/MasterAffan/OptiFit/pull/89))
-- [**ravin-d-27/PyDeepFlow**](https://github.com/ravin-d-27/PyDeepFlow) — Implemented new loss functions ([#115](https://github.com/ravin-d-27/PyDeepFlow/pull/115)), RMSE regression metric ([#113](https://github.com/ravin-d-27/PyDeepFlow/pull/113)), and dependency fix ([#114](https://github.com/ravin-d-27/PyDeepFlow/pull/114))
+- **Open Source:** Merged PRs in [MasterAffan/OptiFit](https://github.com/MasterAffan/OptiFit) (#87, #88, #89) and [ravin-d-27/PyDeepFlow](https://github.com/ravin-d-27/PyDeepFlow) (#113, #114, #115); active SciPy Week 1 docs PR prepared (`scipy/scipy#7168`).
+- **Connect:** [![Follow @Anand0295](https://img.shields.io/github/followers/Anand0295?label=Followers&style=flat-square&color=238636)](https://github.com/Anand0295?tab=followers) [![X @suranxiety](https://img.shields.io/badge/X-@suranxiety-161b22?style=flat-square&logo=x&logoColor=white)](https://x.com/suranxiety) [![Profile Views](https://komarev.com/ghpvc/?username=Anand0295&style=flat-square&color=6366f1)](https://github.com/Anand0295)

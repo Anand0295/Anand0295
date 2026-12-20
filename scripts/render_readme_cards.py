@@ -410,7 +410,8 @@ if __name__ == "__main__":
     if "--refresh" in sys.argv or not os.path.exists(DATA):
         from fetch_contributions import build_data, fetch_days
 
-        fresh = build_data(fetch_days())
+        days, header_total = fetch_days()
+        fresh = build_data(days, header_total)
         os.makedirs(os.path.dirname(DATA), exist_ok=True)
         with open(DATA, "w") as f:
             json.dump(fresh, f, indent=2)

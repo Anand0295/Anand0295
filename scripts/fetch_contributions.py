@@ -47,8 +47,13 @@ def fetch_days():
             count = int(m.group(1)) if m else 0
         days.append({"date": date, "count": count, "level": int(td.get("data-level") or 0)})
 
+    h2 = soup.find("h2")
+    h2_text = h2.get_text(" ", strip=True) if h2 else ""
+    h2_m = re.search(r"([\d,]+)\s+contribution", h2_text, re.I)
+    header_total = int(h2_m.group(1).replace(",", "")) if h2_m else None
+
     days.sort(key=lambda d: d["date"])
-    return days
+    return days, header_total
 
 
 def compute_current_streak(days):
@@ -84,8 +89,8 @@ def compute_longest_streak(days):
     return longest, longest_start, longest_end
 
 
-def build_data(days):
-    total = sum(d["count"] for d in days)
+def build_data(days, header_total=None):
+    total = header_total if header_total is not None else sum(d["count"] for d in days)
     active_days = sum(1 for d in days if d["count"] > 0)
     best = max(days, key=lambda d: d["count"])
     cur_len, cur_start, cur_end = compute_current_streak(days)
@@ -113,8 +118,8 @@ def build_data(days):
 
 
 if __name__ == "__main__":
-    days = fetch_days()
-    data = build_data(days)
+    days, header_total = fetch_days()
+    data = build_data(days, header_total)
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w") as f:
         json.dump(data, f, indent=2)

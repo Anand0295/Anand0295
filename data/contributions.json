@@ -1902,5 +1902,40 @@
       "count": 47,
       "level": 2
     }
-  ]
+  ],
+  "profile": {
+    "name": "Anand",
+    "bio": "Ai developer",
+    "location": "India",
+    "public_repos": 40
+  },
+  "counts": {
+    "apps": 24,
+    "quant": 5,
+    "nlp_commits": 45,
+    "public_repos": 35
+  },
+  "featured_repos": {
+    "Brain_Bleed_Detection_CT": {
+      "description": "Intracranial hemorrhage multi-label detection on 25,000+ RSNA head CT exams using 3-window HU contrast and patient-disjoint splits",
+      "language": "Jupyter Notebook",
+      "stars": 0,
+      "commits": 5,
+      "has_homepage": true
+    },
+    "NASA_TESS_Exoplanet_Vetting": {
+      "description": "TESS exoplanet transit vetting pipeline with GroupKFold star-ID splits, ML/LSTM benchmarks, and candidate ranking",
+      "language": "Jupyter Notebook",
+      "stars": 0,
+      "commits": 6,
+      "has_homepage": true
+    },
+    "NLP": {
+      "description": "Natural Language Processing experiments, text preprocessing, and classification pipelines in Python",
+      "language": "Jupyter Notebook",
+      "stars": 0,
+      "commits": 45,
+      "has_homepage": true
+    }
+  }
 }

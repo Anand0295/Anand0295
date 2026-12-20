@@ -143,7 +143,7 @@ def text_lines(x, y, lines, lh, attrs):
 
 
 # ---- 1 · hero -----------------------------------------------------------------
-def hero():
+def hero(data):
     h = 420
     src = open(PORTRAIT).read()
     rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
@@ -155,6 +155,10 @@ def hero():
             f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="7.2" '
             f'textLength="800" lengthAdjust="spacing">{txt}</text>'
         )
+    profile = data.get("profile", {})
+    bio = (profile.get("bio") or "AI Developer").upper()
+    loc = (profile.get("location") or "India").upper()
+    eyebrow = f"{bio} · {loc}" if loc else bio
     s = 0.41
     body = f"""
 <defs>
@@ -169,7 +173,7 @@ def hero():
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <g class="f" {d(0)}>
   <rect class="live" x="48" y="49" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="66" y="57" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI &amp; DATA ANALYTICS DEVELOPER · INDIA</text>
+  <text x="66" y="57" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">{escape(eyebrow)}</text>
 </g>
 <text class="r" {d(0.15)} x="44" y="190" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Anand</text>
 <text class="r" {d(0.3)} x="44" y="290" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="{INK if os.environ.get('STATIC') else 'url(#shine)'}">Builds AI</text>
@@ -310,16 +314,24 @@ REPOS = [
 ]
 
 
-def repo_card(i, name, desc, lang, color, stars):
+def repo_card(i, name, desc, lang, color, info):
     delay = 4.6 + i * 0.12
-    meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  live"
+    stars = info.get("stars", 0)
+    commits = info.get("commits")
+    if stars:
+        meta = f"{lang}  ·  ★ {stars}"
+    elif commits:
+        meta = f"{lang}  ·  {commits} commits"
+    else:
+        meta = f"{lang}  ·  live"
     display_name = name.replace("_", " ") if len(name) > 22 else name
+    lines = wrap(desc, 34)[:3]
     body = f"""
 <rect width="{REPO_W}" height="{REPO_H}" rx="14" fill="{PAPER}"/>
 <g class="r" {d(delay)}>
   <rect x="24" y="30" width="8" height="8" rx="2" fill="{color}"/>
   <text x="40" y="39" font-family="{SANS}" font-weight="600" font-size="16" fill="{INK}">{escape(display_name)}</text>
-  {text_lines(24, 72, wrap(desc, 34), 21, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
+  {text_lines(24, 72, lines, 21, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
   <text x="24" y="{REPO_H - 24}" font-family="{MONO}" font-size="12" fill="{MUTED}">{escape(meta)}</text>
 </g>
 """
@@ -418,17 +430,23 @@ if __name__ == "__main__":
         data = fresh
     else:
         data = json.load(open(DATA))
-    hero()
-    tile("build", "BUILD", TECH, "#ffffff", "12", "apps",
+    hero(data)
+    counts = data.get("counts", {})
+    tile("build", "BUILD", TECH, "#ffffff", str(counts.get("apps", 12)), "apps",
          "Clinical Med AI, Space AI and interactive Streamlit dashboards.", 3.1, 0)
-    tile("brand", "QUANT", STUDIO, "#ffffff", "5", "repos",
+    tile("brand", "QUANT", STUDIO, "#ffffff", str(counts.get("quant", 5)), "repos",
          "NSE swing paper trading, credit risk, and market risk analytics.", 3.35, 1)
-    tile("learn", "LEARN", LEARN, INK, "45", "commits",
+    tile("learn", "LEARN", LEARN, INK, str(counts.get("nlp_commits", 45)), "commits",
          "NLP pipelines, Deep Learning, and GenAI experiments in Python.", 3.6, 2)
     activity(data)
-    stars = repo_stars()
-    for i, (name, desc, lang, color) in enumerate(REPOS):
-        repo_card(i, name, desc, lang, color, stars.get(name))
+    featured = data.get("featured_repos", {})
+    for i, (name, fallback_desc, fallback_lang, color) in enumerate(REPOS):
+        info = featured.get(name, {})
+        desc = info.get("description") or fallback_desc
+        lang = info.get("language") or fallback_lang
+        if lang == "Jupyter Notebook":
+            lang = "Python"
+        repo_card(i, name, desc, lang, color, info)
     section_title("What I'm", "coding", "dark")
     section_title("What I'm", "coding", "light")
     heatmap(data)

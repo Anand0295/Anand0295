@@ -2,7 +2,7 @@ name: Update profile art
 
 "on":
   schedule:
-    - cron: "17 */3 * * *"  # every 3 hours
+    - cron: "17 */2 * * *"  # every 2 hours
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -23,7 +23,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt
 
-      - name: Scrape real contribution data (no auth needed)
+      - name: Scrape real contribution data and live repo/profile stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/fetch_contributions.py
 
       - name: Render README cards (hero, tiles, activity, repos, blue graph)

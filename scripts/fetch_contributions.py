@@ -89,6 +89,89 @@ def compute_longest_streak(days):
     return longest, longest_start, longest_end
 
 
+def github_headers():
+    headers = {"User-Agent": "profile-readme-bot/1.0", "Accept": "application/vnd.github+json"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def fetch_commit_count(repo_name):
+    """Return total commit count on default branch using Link pagination header."""
+    url = f"https://api.github.com/repos/{USERNAME}/{repo_name}/commits?per_page=1"
+    resp = requests.get(url, headers=github_headers(), timeout=15)
+    if not resp.ok:
+        return None
+    link = resp.headers.get("Link", "")
+    m = re.search(r'page=(\d+)>;\s*rel="last"', link)
+    if m:
+        return int(m.group(1))
+    data = resp.json()
+    return len(data) if isinstance(data, list) else None
+
+
+def fetch_profile_and_repos():
+    """Fetch live profile metadata, repo counts, and featured repo stats."""
+    hdrs = github_headers()
+    profile = {}
+    try:
+        u = requests.get(f"https://api.github.com/users/{USERNAME}", headers=hdrs, timeout=15)
+        if u.ok:
+            uj = u.json()
+            profile = {
+                "name": uj.get("name") or USERNAME,
+                "bio": (uj.get("bio") or "").strip(),
+                "location": (uj.get("location") or "").strip(),
+                "public_repos": uj.get("public_repos", 0),
+            }
+    except Exception:
+        pass
+
+    repos_list = []
+    try:
+        r = requests.get(
+            f"https://api.github.com/users/{USERNAME}/repos?per_page=100&type=owner",
+            headers=hdrs,
+            timeout=15,
+        )
+        if r.ok:
+            repos_list = [x for x in r.json() if not x.get("fork")]
+    except Exception:
+        pass
+
+    apps_count = sum(1 for x in repos_list if x.get("homepage"))
+    quant_kw = ("nse", "stock", "loan", "customer", "spending", "quant", "fin", "trader")
+    quant_count = sum(
+        1 for x in repos_list if any(k in (x.get("name", "") + " " + (x.get("description") or "")).lower() for k in quant_kw)
+    )
+    nlp_commits = fetch_commit_count("NLP") or 45
+
+    featured_names = ["Brain_Bleed_Detection_CT", "NASA_TESS_Exoplanet_Vetting", "NLP"]
+    by_name = {x["name"]: x for x in repos_list}
+    featured = {}
+    for name in featured_names:
+        info = by_name.get(name, {})
+        featured[name] = {
+            "description": info.get("description") or "",
+            "language": info.get("language") or "Python",
+            "stars": info.get("stargazers_count", 0),
+            "commits": fetch_commit_count(name),
+            "has_homepage": bool(info.get("homepage")),
+        }
+
+    return {
+        "profile": profile,
+        "counts": {
+            "apps": apps_count or len(repos_list),
+            "quant": quant_count,
+            "nlp_commits": nlp_commits,
+            "public_repos": len(repos_list),
+        },
+        "featured_repos": featured,
+    }
+
+
 def build_data(days, header_total=None):
     total = header_total if header_total is not None else sum(d["count"] for d in days)
     active_days = sum(1 for d in days if d["count"] > 0)
@@ -102,6 +185,8 @@ def build_data(days, header_total=None):
         monthly[key] = monthly.get(key, 0) + d["count"]
     monthly_list = [{"month": k, "total": v} for k, v in sorted(monthly.items())]
 
+    live = fetch_profile_and_repos()
+
     return {
         "username": USERNAME,
         "generated_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -114,6 +199,7 @@ def build_data(days, header_total=None):
         "best_day": {"date": best["date"], "count": best["count"]},
         "monthly": monthly_list,
         "days": days,
+        **live,
     }
 
 

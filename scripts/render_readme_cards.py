@@ -405,7 +405,18 @@ def repo_stars():
 
 
 if __name__ == "__main__":
-    data = json.load(open(DATA))
+    import sys
+
+    if "--refresh" in sys.argv or not os.path.exists(DATA):
+        from fetch_contributions import build_data, fetch_days
+
+        fresh = build_data(fetch_days())
+        os.makedirs(os.path.dirname(DATA), exist_ok=True)
+        with open(DATA, "w") as f:
+            json.dump(fresh, f, indent=2)
+        data = fresh
+    else:
+        data = json.load(open(DATA))
     hero()
     tile("build", "BUILD", TECH, "#ffffff", "12", "apps",
          "Clinical Med AI, Space AI and interactive Streamlit dashboards.", 3.1, 0)

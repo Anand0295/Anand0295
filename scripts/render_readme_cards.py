@@ -305,7 +305,7 @@ def activity(data):
 REPO_W, REPO_H = 880 / 3 - 8, 176
 REPOS = [
     ("Brain_Bleed_Detection_CT", "Intracranial hemorrhage detection on 25,000+ RSNA head CT exams with 3-window HU.", "Python", TECH),
-    ("EchoNet_Ejection_Fraction", "Ejection fraction prediction across 10,030 EchoNet ultrasound videos via R(2+1)D-18.", "Python", STUDIO),
+    ("NASA_TESS_Exoplanet_Vetting", "TESS exoplanet transit vetting with GroupKFold star-ID splits and ML/LSTM benchmarks.", "Python", STUDIO),
     ("NLP", "Natural Language Processing pipelines, text preprocessing, and classification in Python.", "Python", LEARN),
 ]
 

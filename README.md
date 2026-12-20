@@ -8,9 +8,9 @@
 <img src="./cards/activity.svg" width="100%" alt="Contributions in the last 12 months, by month, with streak and busiest day" /><br>
 <a href="https://github.com/Anand0295?tab=repositories"><img src="./cards/build.svg" width="33.333%" alt="BUILD: 12 apps" /></a><a href="https://github.com/Anand0295/nse-swing-paper-trader"><img src="./cards/brand.svg" width="33.333%" alt="QUANT: 5 repos" /></a><a href="https://github.com/Anand0295/NLP"><img src="./cards/learn.svg" width="33.333%" alt="LEARN: 45 commits" /></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-coding-dark.svg" /><img src="./cards/title-coding-light.svg" width="100%" alt="What I'm coding" /></picture><br>
-<a href="https://github.com/Anand0295/Brain_Bleed_Detection_CT"><img src="./cards/repo-Brain_Bleed_Detection_CT.svg" width="33.333%" alt="Brain_Bleed_Detection_CT" /></a><a href="https://github.com/Anand0295/EchoNet_Ejection_Fraction"><img src="./cards/repo-EchoNet_Ejection_Fraction.svg" width="33.333%" alt="EchoNet_Ejection_Fraction" /></a><a href="https://github.com/Anand0295/NLP"><img src="./cards/repo-NLP.svg" width="33.333%" alt="NLP" /></a>
+<a href="https://github.com/Anand0295/Brain_Bleed_Detection_CT"><img src="./cards/repo-Brain_Bleed_Detection_CT.svg" width="33.333%" alt="Brain_Bleed_Detection_CT" /></a><a href="https://github.com/Anand0295/NASA_TESS_Exoplanet_Vetting"><img src="./cards/repo-NASA_TESS_Exoplanet_Vetting.svg" width="33.333%" alt="NASA_TESS_Exoplanet_Vetting" /></a><a href="https://github.com/Anand0295/NLP"><img src="./cards/repo-NLP.svg" width="33.333%" alt="NLP" /></a>
 </div>
 
 <p align="center">
-<a href="https://github.com/Anand0295">github.com/Anand0295</a> &nbsp;/&nbsp; <a href="https://github.com/Anand0295/Brain_Bleed_Detection_CT">brain-bleed-ct</a> &nbsp;/&nbsp; <a href="https://github.com/Anand0295/EchoNet_Ejection_Fraction">echonet-ef</a> &nbsp;/&nbsp; <a href="https://github.com/Anand0295/NLP">nlp</a>
+<a href="https://github.com/Anand0295">github</a> &nbsp;/&nbsp; <a href="https://x.com/suranxiety">x</a> &nbsp;/&nbsp; <a href="https://www.linkedin.com/in/anandayyanar/">linkedin</a>
 </p>

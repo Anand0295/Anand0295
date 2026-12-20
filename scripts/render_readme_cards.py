@@ -1,600 +1,422 @@
 #!/usr/bin/env python3
-"""Render animated SVG profile cards for Anand0295 from data/contributions.json."""
+"""
+Render the profile README's cards as animated SVGs into cards/.
 
-from __future__ import annotations
+Design: "Three Worlds" (paper, ink, and one colour per world:
+BUILD blue, QUANT red, LEARN yellow; Instrument Serif, Geist, Geist Mono).
 
+Every card is a standalone SVG shown through <img>, so it can only use what GitHub
+allows there: inline CSS animations, SMIL and fonts embedded as data URIs (no JS,
+no external requests). Fonts are subset WOFFs in fonts/ (SIL OFL).
+
+Live numbers come from data/contributions.json (fetch_contributions.py).
+Run by .github/workflows/update-profile-art.yml after fetch_contributions.py.
+"""
 import base64
-import html
+import datetime
 import json
 import os
-from pathlib import Path
+import re
+from html import escape
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA_PATH = ROOT / "data" / "contributions.json"
-FONTS_DIR = ROOT / "fonts"
-CARDS_DIR = ROOT / "cards"
-STATIC = os.environ.get("STATIC", "0") == "1"
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+DATA = os.path.join(ROOT, "data", "contributions.json")
+OUT = os.path.join(ROOT, "cards")
+FONTS = os.path.join(ROOT, "fonts")
+PORTRAIT = os.path.join(ROOT, "anand-ascii.svg")
 
-# Dark terminal / code-editor palette
-BG_CANVAS = "#0D1117"
-BG_HEADER = "#161B22"
-BG_SURFACE = "#131922"
-BORDER = "#30363D"
-BORDER_SUBTLE = "#21262D"
-INK = "#E6EDF3"
-INK_MUTED = "#8B949E"
-INK_DIM = "#6E7681"
+# ---- brand tokens -----------------------------------------------------------
+PAPER = "#f3f3f1"
+PAPER_DEEP = "#e2e2de"
+INK = "#111111"
+INK_SOFT = "#3a3a3c"
+MUTED = "#6e6e73"
+RULE = "#dcdcd7"
+TECH = "#2f55ff"
+STUDIO = "#ef3b2d"
+LEARN = "#ffc81a"
+W = 880  # full card width, GitHub's README column at 100%
 
-BLUE = "#58A6FF"
-BLUE_BRIGHT = "#79C0FF"
-GREEN = "#3FB950"
-AMBER = "#D29922"
-PURPLE = "#A371F7"
-RED = "#F85149"
+SERIF = "'Instrument Serif', Georgia, serif"
+SANS = "Geist, system-ui, -apple-system, sans-serif"
+MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 
-GRAPH_LEVELS = [
-    "#161B22",  # 0
-    "#0C2D6B",  # 1
-    "#1158C7",  # 2
-    "#388BFD",  # 3
-    "#79C0FF",  # 4
+FONT_FILES = {
+    "serif": ("Instrument Serif", "normal", 400, "serif-400.woff"),
+    "serif-i": ("Instrument Serif", "italic", 400, "serif-italic.woff"),
+    "sans": ("Geist", "normal", 400, "geist-400.woff"),
+    "sans-b": ("Geist", "normal", 600, "geist-600.woff"),
+    "mono": ("Geist Mono", "normal", 400, "geistmono-400.woff"),
+}
+
+BASE_CSS = """
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.15)}100%{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes nudge{0%,100%{transform:none}50%{transform:translateX(4px)}}
+@keyframes nudgeup{0%,100%{transform:none}50%{transform:translate(3px,-3px)}}
+.r{opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) both;transform-box:fill-box}
+.f{opacity:0;animation:fade .9s ease-out both}
+.g{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+.p{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .4s ease-out both}
+.live{animation:pulse 1.6s ease-in-out infinite}
+.n{transform-box:fill-box;animation:nudge 1.8s ease-in-out infinite}
+.nu{transform-box:fill-box;animation:nudgeup 1.8s ease-in-out infinite}
+@keyframes tilein{0%{opacity:0;transform:translateY(90px) scale(.6) rotate(-9deg)}55%{opacity:1;transform:translateY(-10px) scale(1.05) rotate(2deg)}75%{transform:translateY(3px) scale(.98) rotate(-.8deg)}90%{transform:translateY(-1px) scale(1.01) rotate(.2deg)}100%{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes arrowin{0%{opacity:0;transform:translateX(-30px)}60%{opacity:1;transform:translateX(6px)}100%{opacity:1;transform:none}}
+@keyframes roll{from{transform:translateY(60px)}to{transform:none}}
+@keyframes sheen{0%{transform:translateX(-260px) skewX(-20deg)}22%,100%{transform:translateX(420px) skewX(-20deg)}}
+@keyframes ring{0%{opacity:.7;transform:scale(.2)}100%{opacity:0;transform:scale(2.4)}}
+.ti{opacity:0;transform-box:fill-box;transform-origin:50% 60%;animation:tilein 1.1s cubic-bezier(.2,.8,.2,1) both}
+.sl{opacity:0;transform-box:fill-box;animation:slidein .6s cubic-bezier(.2,.7,.2,1) both}
+.ai{opacity:0;transform-box:fill-box;animation:arrowin .7s cubic-bezier(.2,.7,.2,1) both}
+.ro{transform-box:fill-box;animation:roll .8s cubic-bezier(.15,.8,.2,1) both}
+.sh{animation:sheen 5s ease-in-out infinite}
+.rg{opacity:0;transform-box:fill-box;transform-origin:center;animation:ring 1s ease-out both}
+@media (prefers-reduced-motion: reduce){.r,.f,.g,.p,.live,.n,.nu,.ti,.sl,.ai,.ro,.rg{animation:none!important;opacity:1!important;transform:none!important}.sh,.rg{display:none}}
+"""
+
+
+def font_face(keys):
+    out = []
+    for k in keys:
+        fam, style, weight, fn = FONT_FILES[k]
+        b64 = base64.b64encode(open(os.path.join(FONTS, fn), "rb").read()).decode()
+        out.append(
+            f"@font-face{{font-family:'{fam}';font-style:{style};font-weight:{weight};"
+            f"src:url(data:font/woff;base64,{b64}) format('woff')}}"
+        )
+    return "".join(out)
+
+
+GAP = 12          # gap between cards, baked into the SVGs (GitHub's own spacing is uneven)
+BOTTOM = 12       # bottom padding per row, matching GAP
+COL = W / 3       # each card in a row of three is exactly a third of the column
+
+
+def svg(w, h, body, fonts, label, extra_css="", left=0, right=0, bottom=BOTTOM):
+    """Card of w x h drawn at x=left inside a transparent canvas, padded so rows tile exactly."""
+    if left:
+        body = f'<g transform="translate({left:.3f} 0)">{body}</g>'
+    w, h = w + left + right, h + bottom
+    css = font_face(fonts) + BASE_CSS + extra_css
+    if os.environ.get("STATIC"):  # preview: show every animation at its end state
+        css += ".r,.f,.g,.p,.live,.n,.nu,.ti,.sl,.ai,.ro{animation:none!important;opacity:1!important;transform:none!important}.sh,.rg{display:none}"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.3f}" height="{h}" viewBox="0 0 {w:.3f} {h}" '
+        f'role="img" aria-label="{escape(label)}"><title>{escape(label)}</title>'
+        f"<style>{css}</style>{body}</svg>"
+    )
+
+
+def write(name, content):
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, name)
+    with open(path, "w") as f:
+        f.write(content)
+    print(f"wrote cards/{name} ({len(content) // 1024} KB)")
+
+
+def d(s):  # animation delay attribute
+    return f'style="animation-delay:{s:.2f}s"'
+
+
+def wrap(text, n):
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > n:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    return lines + [line] if line else lines
+
+
+def text_lines(x, y, lines, lh, attrs):
+    return "".join(
+        f'<text x="{x}" y="{y + i * lh}" {attrs}>{escape(l)}</text>' for i, l in enumerate(lines)
+    )
+
+
+# ---- 1 · hero -----------------------------------------------------------------
+def hero():
+    h = 420
+    src = open(PORTRAIT).read()
+    rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
+    portrait = []
+    for i, (y, txt) in enumerate(rows):
+        # rows "print" top to bottom like a slow terminal
+        portrait.append(
+            f'<text class="f" style="animation-delay:{0.25 + i * 0.018:.3f}s;animation-duration:.35s" '
+            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="7.2" '
+            f'textLength="800" lengthAdjust="spacing">{txt}</text>'
+        )
+    s = 0.41
+    body = f"""
+<defs>
+  <linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0">
+    <stop offset="0" stop-color="{INK}"/><stop offset=".42" stop-color="{INK}"/>
+    <stop offset=".5" stop-color="{TECH}"/><stop offset=".58" stop-color="{INK}"/>
+    <stop offset="1" stop-color="{INK}"/>
+    <animateTransform attributeName="gradientTransform" type="translate" values="-600 0;600 0;600 0"
+      keyTimes="0;.45;1" dur="7s" begin="1.6s" repeatCount="indefinite"/>
+  </linearGradient>
+</defs>
+<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
+<g class="f" {d(0)}>
+  <rect class="live" x="48" y="49" width="8" height="8" rx="2" fill="{TECH}"/>
+  <text x="66" y="57" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI &amp; DATA ANALYTICS DEVELOPER · INDIA</text>
+</g>
+<text class="r" {d(0.15)} x="44" y="190" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Anand</text>
+<text class="r" {d(0.3)} x="44" y="290" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="{INK if os.environ.get('STATIC') else 'url(#shine)'}">Builds AI</text>
+<g class="r" {d(0.55)}>
+  {text_lines(48, 338, ["I build clinical Med AI, Quant & NLP systems", "in Python, and ship Streamlit apps."], 27, f'font-family="{SANS}" font-size="18" fill="{INK_SOFT}"')}
+</g>
+<g class="f" {d(0.8)}>
+  <text x="48" y="396" font-family="{MONO}" font-size="13" fill="{INK}">github.com/Anand0295</text>
+  <text class="nu" x="218" y="396" font-family="{MONO}" font-size="13" fill="{TECH}">&#8599;</text>
+</g>
+<g transform="translate(520 46) scale({s}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  {''.join(portrait)}
+</g>
+"""
+    write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
+                          "Anand. AI & Data Analytics Developer in India. Building Med AI, Quant & NLP systems in Python."))
+
+
+# ---- 2 · world tiles ----------------------------------------------------------
+TILE_W, TILE_H = 880 / 3 - 8, 210  # 285.33: two 12px gaps across the row
+
+
+def count_up(num, word, x, y, attrs, begin, dur=1.1, frames=18):
+    """Number counts up from 0 with SMIL <set> frames (works inside <img>), easing out."""
+    m = re.match(r"([\d.]+)(.*)", num)
+    val, suf = float(m.group(1)), m.group(2)
+    dec = len(m.group(1).split(".")[1]) if "." in m.group(1) else 0
+    tail = f' <tspan font-style="italic">{escape(word)}</tspan>'
+    if os.environ.get("STATIC"):
+        return f'<text x="{x}" y="{y}" {attrs}>{escape(num)}{tail}</text>'
+    out = []
+    for i in range(frames + 1):
+        e = 1 - (1 - i / frames) ** 3
+        txt = num if i == frames else f"{val * e:.{dec}f}{suf}"
+        on = begin + dur * i / frames
+        off = "" if i == frames else f'<set attributeName="opacity" to="0" begin="{begin + dur * (i + 1) / frames:.3f}s"/>'
+        out.append(f'<text x="{x}" y="{y}" {attrs} opacity="0">{escape(txt)}{tail}'
+                   f'<set attributeName="opacity" to="1" begin="{on:.3f}s"/>{off}</text>')
+    return "".join(out)
+
+
+def tile(name, label, color, on, num, word, blurb, delay, pos):
+    lines = wrap(blurb, 34)
+    blurb_svg = "".join(
+        f'<text class="r" {d(delay + 0.75 + i * 0.1)} x="24" y="{150 + i * 20}" font-family="{SANS}" '
+        f'font-size="14" fill="{on}" opacity=".92">{escape(l)}</text>'
+        for i, l in enumerate(lines)
+    )
+    body = f"""
+<defs>
+  <clipPath id="card"><rect width="{TILE_W}" height="{TILE_H}" rx="14"/></clipPath>
+  <clipPath id="slot"><rect x="0" y="62" width="{TILE_W}" height="62"/></clipPath>
+  <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<g class="ti" {d(delay)}>
+  <g clip-path="url(#card)">
+    <rect width="{TILE_W}" height="{TILE_H}" fill="{color}"/>
+    <circle class="rg" {d(delay + 0.5)} cx="{TILE_W - 40}" cy="{TILE_H - 40}" r="60" fill="none" stroke="{on}" stroke-opacity=".5" stroke-width="2"/>
+    <rect class="sh" style="animation-delay:{delay + 1.4:.2f}s" x="0" y="-20" width="90" height="{TILE_H + 40}" fill="url(#gl)" transform="translate(-260 0)"/>
+  </g>
+  <text class="sl" {d(delay + 0.35)} x="24" y="38" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="{on}">{label}</text>
+  <g class="ai" {d(delay + 0.5)}><text class="n" style="animation-delay:{delay + 1.3:.2f}s" x="250" y="38" font-family="{MONO}" font-size="14" fill="{on}">&#8594;</text></g>
+  <g clip-path="url(#slot)"><g class="ro" {d(delay + 0.45)}>
+    {count_up(num, word, 22, 112, f'font-family="{SERIF}" font-size="44" fill="{on}"', delay + 0.45)}
+  </g></g>
+  {blurb_svg}
+</g>
+"""
+    write(f"{name}.svg", svg(TILE_W, TILE_H, body, ["serif", "serif-i", "sans", "mono"],
+                             f"{label}: {num} {word}. {blurb}", left=4 * pos, right=8 - 4 * pos))
+
+
+# ---- 3 · activity (monthly bars) ------------------------------------------------
+def activity(data):
+    h = 340
+    monthly = data["monthly"][-12:]
+    best = max(monthly[:-1] or monthly, key=lambda m: m["total"])
+    top = best["total"] or 1
+    x0, x1, base, maxh, gap = 40, 600, 292, 140, 10
+    bw = (x1 - x0 - gap * (len(monthly) - 1)) / len(monthly)
+    bars = []
+    for i, m in enumerate(monthly):
+        partial = i == len(monthly) - 1
+        is_best = m is best
+        bh = max(4, round(m["total"] / top * maxh))
+        x = x0 + i * (bw + gap)
+        fill = TECH if is_best else ("#c9c9c4" if partial else INK)
+        label = datetime.date.fromisoformat(m["month"] + "-01").strftime("%b")
+        bars.append(
+            f'<rect class="g" style="animation-delay:{2.2 + i * 0.07:.2f}s" x="{x:.1f}" y="{base - bh}" '
+            f'width="{bw:.1f}" height="{bh}" rx="4" fill="{fill}"><title>{label}: {m["total"]:,}</title></rect>'
+            f'<text class="f" style="animation-delay:{2.2 + i * 0.07:.2f}s" x="{x + bw / 2:.1f}" y="{base + 22}" '
+            f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{label}</text>'
+        )
+        if is_best:
+            bars.append(
+                f'<text class="p" style="animation-delay:3.2s" x="{x + bw / 2:.1f}" y="{base - bh - 10}" '
+                f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{TECH}">{m["total"]:,}</text>'
+            )
+    cs = data["current_streak"]["length"]
+    ls = data["longest_streak"]["length"]
+    streak_note = "current streak, and the longest" if cs >= ls else f"current streak, longest {ls}"
+    total_days = len(data["days"])
+    day_word = "day" if cs == 1 else "days"
+    stats = [
+        (f'{cs} <tspan font-style="italic">{day_word}</tspan>', streak_note),
+        (f'{data["active_days"]}<tspan fill="#8e8e93"> / {total_days}</tspan>', "days with a commit"),
+        (f'{data["best_day"]["count"]}', "on the busiest day"),
+    ]
+    side = []
+    for i, (big, small) in enumerate(stats):
+        y = 104 + i * 92
+        side.append(
+            f'<g class="r" {d(2.6 + i * 0.15)}>'
+            f'<text x="650" y="{y}" font-family="{SERIF}" font-size="40" fill="{INK}">{big}</text>'
+            f'<text x="650" y="{y + 24}" font-family="{SANS}" font-size="13" fill="{MUTED}">{small}</text></g>'
+        )
+        if i < 2:
+            side.append(f'<rect class="f" {d(2.6)} x="650" y="{y + 44}" width="190" height="1" fill="{RULE}"/>')
+    body = f"""
+<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
+<text class="f" {d(1.9)} x="40" y="58" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">THE LAST 12 MONTHS ON GITHUB</text>
+<text class="r" {d(2.0)} x="38" y="114" font-family="{SERIF}" font-size="52" fill="{INK}">{data["total_contributions"]:,} <tspan font-style="italic">contributions</tspan></text>
+{''.join(bars)}
+{''.join(side)}
+"""
+    write("activity.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
+                              f'{data["total_contributions"]:,} contributions in the last year, {cs}-day streak'))
+
+
+# ---- 4 · repo cards -----------------------------------------------------------
+REPO_W, REPO_H = 880 / 3 - 8, 176
+REPOS = [
+    ("Brain_Bleed_Detection_CT", "Intracranial hemorrhage detection on 25,000+ RSNA head CT exams with 3-window HU.", "Python", TECH),
+    ("EchoNet_Ejection_Fraction", "Ejection fraction prediction across 10,030 EchoNet ultrasound videos via R(2+1)D-18.", "Python", STUDIO),
+    ("NLP", "Natural Language Processing pipelines, text preprocessing, and classification in Python.", "Python", LEARN),
 ]
 
 
-def load_font_css() -> str:
-    """Return @font-face rules with base64-encoded subset WOFF fonts."""
-    specs = [
-        ("Inter", 400, "Inter-400.woff"),
-        ("Inter", 600, "Inter-600.woff"),
-        ("Inter", 700, "Inter-700.woff"),
-        ("JetBrains Mono", 400, "JetBrainsMono-400.woff"),
-        ("JetBrains Mono", 600, "JetBrainsMono-600.woff"),
-    ]
-    rules = []
-    for family, weight, filename in specs:
-        b64 = base64.b64encode((FONTS_DIR / filename).read_bytes()).decode("ascii")
-        rules.append(
-            f"@font-face{{font-family:'{family}';font-weight:{weight};"
-            f"font-style:normal;src:url(data:font/woff;base64,{b64}) format('woff');}}"
-        )
-    return "\n".join(rules)
-
-
-BASE_CSS = """
-.sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
-.static-only { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  .anim-reveal, .anim-row, .anim-bar, .anim-sq, .anim-tile, .anim-pop {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .anim-only { display: none !important; }
-  .static-only { display: inline !important; }
-}
+def repo_card(i, name, desc, lang, color, stars):
+    delay = 4.6 + i * 0.12
+    meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  live"
+    display_name = name.replace("_", " ") if len(name) > 22 else name
+    body = f"""
+<rect width="{REPO_W}" height="{REPO_H}" rx="14" fill="{PAPER}"/>
+<g class="r" {d(delay)}>
+  <rect x="24" y="30" width="8" height="8" rx="2" fill="{color}"/>
+  <text x="40" y="39" font-family="{SANS}" font-weight="600" font-size="16" fill="{INK}">{escape(display_name)}</text>
+  {text_lines(24, 72, wrap(desc, 34), 21, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
+  <text x="24" y="{REPO_H - 24}" font-family="{MONO}" font-size="12" fill="{MUTED}">{escape(meta)}</text>
+</g>
 """
+    write(f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"], f"{name}: {desc}",
+                                  left=4 * i, right=8 - 4 * i))
 
 
-def svg_wrap(width: int, height: int, css: str, body: str, defs: str = "") -> str:
-    """Wrap SVG body with embedded fonts, styles, and optional defs."""
-    font_css = load_font_css()
-    static_css = ""
-    if STATIC:
-        static_css = """
-*, *::before, *::after { animation: none !important; transition: none !important; }
-.anim-reveal, .anim-row, .anim-bar, .anim-sq, .anim-tile, .anim-pop { opacity: 1 !important; transform: none !important; }
-.anim-only { display: none !important; }
-.static-only { display: inline !important; }
+def section_title(text, italic, theme):
+    fg = "#e6edf3" if theme == "dark" else INK
+    body = (
+        f'<text class="r" {d(4.4)} x="2" y="46" font-family="{SERIF}" font-size="34" fill="{fg}">{escape(text)} '
+        f'<tspan font-style="italic">{escape(italic)}</tspan></text>'
+    )
+    write(f"title-coding-{theme}.svg", svg(W, 64, body, ["serif", "serif-i"], f"{text} {italic}", bottom=0))
+
+
+# ---- 5 · blue contribution graph -----------------------------------------------
+BLUE = [PAPER_DEEP, "#c8d3ff", "#94a8ff", "#6280ff", TECH, "#1a3be0"]
+
+
+def level_for(c):
+    return 0 if c == 0 else 1 if c <= 5 else 2 if c <= 15 else 3 if c <= 30 else 4 if c <= 50 else 5
+
+
+def heatmap(data):
+    days = data["days"]
+    first = datetime.date.fromisoformat(days[0]["date"])
+    lead = (first.weekday() + 1) % 7  # sunday = 0
+    cell, step, gx, gy = 12, 15, 44, 96
+    cells, months, seen = [], [], set()
+    for i, day in enumerate(days):
+        k = i + lead
+        col, row = divmod(k, 7)
+        date = datetime.date.fromisoformat(day["date"])
+        if date.day <= 7 and (date.year, date.month) not in seen and row == 0:
+            seen.add((date.year, date.month))
+            months.append((col, date.strftime("%b")))
+        c = day["count"]
+        delay = 1.0 + col * 0.03 + row * 0.02
+        cells.append(
+            f'<rect class="p" style="animation-delay:{delay:.2f}s" x="{gx + col * step}" y="{gy + row * step}" '
+            f'width="{cell}" height="{cell}" rx="3" fill="{BLUE[level_for(c)]}">'
+            f'<title>{day["date"]}: {c} contribution{"s" if c != 1 else ""}</title></rect>'
+        )
+    ncols = (len(days) + lead + 6) // 7
+    right = gx + ncols * step - 3
+    labels = "".join(
+        f'<text x="{gx + col * step}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">{m}</text>'
+        for col, m in months if col < ncols - 12
+    )
+    legend_x = right - len(BLUE) * 14
+    legend = "".join(
+        f'<rect x="{legend_x + i * 14}" y="{gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="{c}"/>'
+        for i, c in enumerate(BLUE)
+    )
+    h = gy + 7 * step + 44
+    body = f"""
+<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
+<text class="r" {d(0.8)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{TECH}">in blue</tspan></text>
+<text class="f" {d(0.8)} x="{right}" y="60" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">REFRESHED DAILY</text>
+{''.join(cells)}
+<g class="f" {d(2.4)}>{labels}
+<text x="{legend_x - 8}" y="{gy + 7 * step + 16}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">less</text>
+{legend}
+<text x="{legend_x + len(BLUE) * 14 + 2}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>
 """
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" fill="none" role="img">\n'
-        f"<defs>\n{defs}\n</defs>\n"
-        f"<style>\n{font_css}\n{BASE_CSS}\n{css}\n{static_css}\n</style>\n"
-        f"{body}\n</svg>\n"
-    )
+    write("heatmap.svg", svg(W, h, body, ["serif", "serif-i", "mono"],
+                             f'Contribution graph: {data["total_contributions"]:,} contributions in the last year'))
 
 
-def esc(text: str) -> str:
-    return html.escape(text, quote=True)
+def repo_stars():
+    stars = {}
+    try:
+        import requests
 
-
-def window_chrome(width: int, height: int, title: str, right_label: str = "") -> str:
-    """Render shared dark code-editor card frame + header bar."""
-    right_el = ""
-    if right_label:
-        right_el = (
-            f'<text x="{width - 18}" y="22" text-anchor="end" '
-            f'class="mono" font-size="11" fill="{INK_DIM}">{esc(right_label)}</text>'
-        )
-    return (
-        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" '
-        f'fill="{BG_CANVAS}" stroke="{BORDER}"/>\n'
-        f'<path d="M1 12.5 A11.5 11.5 0 0 1 12.5 1 H{width - 12.5} A11.5 11.5 0 0 1 {width - 1} 12.5 V34 H1 Z" '
-        f'fill="{BG_HEADER}"/>\n'
-        f'<line x1="1" y1="34" x2="{width - 1}" y2="34" stroke="{BORDER_SUBTLE}"/>\n'
-        f'<circle cx="20" cy="17.5" r="4.5" fill="#FF5F56"/>\n'
-        f'<circle cx="35" cy="17.5" r="4.5" fill="#FFBD2E"/>\n'
-        f'<circle cx="50" cy="17.5" r="4.5" fill="#27C93F"/>\n'
-        f'<text x="68" y="21.5" class="mono" font-size="11.5" fill="{INK_MUTED}">{esc(title)}</text>\n'
-        f"{right_el}"
-    )
-
-
-def render_hero(data: dict) -> str:
-    """Render cards/hero.svg: name with blue shine, bio, stack pills, and terminal dict."""
-    w, h = 840, 248
-    defs = f"""
-    <linearGradient id="nameShine" x1="-1" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
-      <stop offset="0%" stop-color="{INK}"/>
-      <stop offset="38%" stop-color="{INK}"/>
-      <stop offset="50%" stop-color="{BLUE_BRIGHT}"/>
-      <stop offset="62%" stop-color="{INK}"/>
-      <stop offset="100%" stop-color="{INK}"/>
-      {'' if STATIC else '<animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="2 0" dur="4.5s" begin="0.8s" repeatCount="indefinite"/>'}
-    </linearGradient>
-    """
-    css = """
-    @keyframes riseIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes rowPrint {
-      from { opacity: 0; transform: translateX(-4px); }
-      to   { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes dotPulse {
-      0%, 100% { opacity: 1; r: 4; }
-      50%      { opacity: 0.45; r: 5.5; }
-    }
-    .anim-reveal { opacity: 0; animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .d1 { animation-delay: 0.08s; }
-    .d2 { animation-delay: 0.20s; }
-    .d3 { animation-delay: 0.34s; }
-    .d4 { animation-delay: 0.48s; }
-    .anim-row { opacity: 0; animation: rowPrint 0.24s ease-out forwards; }
-    .dot-pulse { animation: dotPulse 2.4s ease-in-out infinite; }
-    """
-
-    code_lines = [
-        ("anand = {", INK),
-        ('  "role": "AI & Data Analytics",', BLUE_BRIGHT),
-        ('  "focus": ["Med AI", "Quant", "NLP"],', GREEN),
-        ('  "ml": ["PyTorch", "scikit-learn"],', PURPLE),
-        ('  "apps": ["Python", "Streamlit"],', AMBER),
-        ('  "data": ["SQL", "Pandas", "Power BI"],', BLUE),
-        ('  "learning": ["DL", "GenAI"],', INK_MUTED),
-        ('  "location": "India"', INK_MUTED),
-        ("}", INK),
-    ]
-    code_svg = []
-    for idx, (line, color) in enumerate(code_lines):
-        delay = 0.22 + idx * 0.055
-        y = 74 + idx * 17.5
-        code_svg.append(
-            f'<text x="520" y="{y:.1f}" class="mono anim-row" '
-            f'style="animation-delay:{delay:.3f}s" font-size="11" fill="{color}">{esc(line)}</text>'
-        )
-
-    pills = ["Python", "SQL", "PyTorch", "scikit-learn", "Streamlit", "Power BI"]
-    pill_svg = []
-    px = 28
-    for p in pills:
-        pw = len(p) * 6.6 + 16
-        pill_svg.append(
-            f'<rect x="{px:.1f}" y="192" width="{pw:.1f}" height="24" rx="6" fill="{BG_HEADER}" stroke="{BORDER}"/>'
-            f'<text x="{px + pw / 2:.1f}" y="208" text-anchor="middle" class="mono" font-size="10.5" fill="{INK_MUTED}">{esc(p)}</text>'
-        )
-        px += pw + 6
-
-    body = f"""
-    {window_chrome(w, h, "anand.py — Anand0295", f"{data['totalContributions']} contributions / yr")}
-    <g class="anim-reveal d1">
-      <circle cx="33" cy="64" r="4" fill="{GREEN}" class="dot-pulse"/>
-      <text x="45" y="68" class="mono" font-size="11.5" font-weight="600" letter-spacing="0.8" fill="{GREEN}">AI &amp; DATA ANALYTICS DEVELOPER · INDIA</text>
-    </g>
-    <g class="anim-reveal d2">
-      <text x="28" y="122" class="sans" font-size="48" font-weight="700" letter-spacing="-1.2" fill="url(#nameShine)">Anand</text>
-      <text x="184" y="122" class="mono" font-size="16" font-weight="600" fill="{BLUE}">@Anand0295</text>
-    </g>
-    <g class="anim-reveal d3">
-      <text x="28" y="156" class="sans" font-size="14.5" fill="{INK_MUTED}">Building clinical Med AI, Quant trading &amp; NLP pipelines in Python.</text>
-    </g>
-    <g class="anim-reveal d4">
-      {''.join(pill_svg)}
-    </g>
-    <rect x="504" y="50" width="312" height="176" rx="8" fill="{BG_SURFACE}" stroke="{BORDER_SUBTLE}"/>
-    {''.join(code_svg)}
-    """
-    return svg_wrap(w, h, css, body, defs)
-
-
-def level_for_count(count: int, max_count: int) -> int:
-    if count <= 0:
-        return 0
-    if max_count <= 4:
-        return min(4, count)
-    ratio = count / max_count
-    if ratio < 0.12:
-        return 1
-    if ratio < 0.30:
-        return 2
-    if ratio < 0.60:
-        return 3
-    return 4
-
-
-def render_graph(data: dict) -> str:
-    """Render cards/graph.svg: 53-week brand-blue contribution graph."""
-    w, h = 840, 188
-    weeks = data["weeks"][-53:]
-    all_counts = [d["contributionCount"] for wk in weeks for d in wk["contributionDays"]]
-    # Use 95th percentile-ish cap so a 187-commit spike doesn't flatten normal days
-    nonzero = sorted(c for c in all_counts if c > 0)
-    scale_max = nonzero[int(len(nonzero) * 0.85)] if nonzero else 1
-
-    css = """
-    @keyframes sqPop {
-      from { opacity: 0; transform: scale(0.35); }
-      to   { opacity: 1; transform: scale(1); }
-    }
-    .anim-sq {
-      opacity: 0;
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: sqPop 0.30s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    """
-
-    start_x = 46
-    start_y = 66
-    cell = 11.5
-    gap = 3.2
-    step = cell + gap
-
-    squares = []
-    month_labels = []
-    last_month = ""
-    month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-    for col_idx, wk in enumerate(weeks):
-        x = start_x + col_idx * step
-        days = wk["contributionDays"]
-        if days:
-            ym = days[0]["date"][:7]
-            m_num = int(days[0]["date"][5:7])
-            if ym != last_month and col_idx < len(weeks) - 2:
-                last_month = ym
-                month_labels.append(
-                    f'<text x="{x:.1f}" y="56" class="mono" font-size="10" fill="{INK_DIM}">{month_names[m_num - 1]}</text>'
-                )
-        for day in days:
-            row = day["weekday"]
-            y = start_y + row * step
-            cnt = day["contributionCount"]
-            lvl = level_for_count(cnt, scale_max)
-            fill = GRAPH_LEVELS[lvl]
-            stroke = f' stroke="{BORDER_SUBTLE}" stroke-width="0.6"' if lvl == 0 else ""
-            delay = 0.65 + col_idx * 0.012 + row * 0.004
-            squares.append(
-                f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.5" '
-                f'fill="{fill}"{stroke} class="anim-sq" style="animation-delay:{delay:.3f}s"/>'
-            )
-
-    day_labels = [
-        (1, "Mon"),
-        (3, "Wed"),
-        (5, "Fri"),
-    ]
-    day_svg = [
-        f'<text x="16" y="{start_y + r * step + 9.5:.1f}" class="mono" font-size="9.5" fill="{INK_DIM}">{lbl}</text>'
-        for r, lbl in day_labels
-    ]
-
-    legend_x = w - 134
-    legend_svg = [f'<text x="{legend_x - 32}" y="174" class="mono" font-size="9.5" fill="{INK_DIM}">Less</text>']
-    for i, col in enumerate(GRAPH_LEVELS):
-        lx = legend_x + i * 14
-        legend_svg.append(
-            f'<rect x="{lx}" y="165" width="10" height="10" rx="2" fill="{col}" stroke="{BORDER_SUBTLE}" stroke-width="0.5"/>'
-        )
-    legend_svg.append(f'<text x="{legend_x + 76}" y="174" class="mono" font-size="9.5" fill="{INK_DIM}">More</text>')
-
-    updated = data["updatedAt"][:10]
-    body = f"""
-    {window_chrome(w, h, "contributions.svg — last 53 weeks", f"{data['totalContributions']} contributions · updated {updated}")}
-    {''.join(month_labels)}
-    {''.join(day_svg)}
-    {''.join(squares)}
-    <text x="16" y="174" class="mono" font-size="10" fill="{INK_MUTED}">Busiest day: {esc(data['busiestDay']['date'])} ({data['busiestDay']['count']} commits)</text>
-    {''.join(legend_svg)}
-    """
-    return svg_wrap(w, h, css, body)
-
-
-def render_activity(data: dict) -> str:
-    """Render cards/activity.svg: 12-month bar chart + streak/active/busiest stats."""
-    w, h = 840, 224
-    months = data["months"]
-    max_m = max((m["count"] for m in months), default=1) or 1
-    best_idx = max(range(len(months)), key=lambda i: months[i]["count"])
-
-    css = """
-    @keyframes barGrow {
-      from { transform: scaleY(0); opacity: 0.2; }
-      to   { transform: scaleY(1); opacity: 1; }
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .anim-bar {
-      transform-box: fill-box;
-      transform-origin: bottom;
-      transform: scaleY(0);
-      animation: barGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .anim-pop {
-      opacity: 0;
-      animation: popIn 0.35s ease-out forwards;
-    }
-    """
-
-    chart_x = 32
-    base_y = 178
-    max_bar_h = 104
-    bar_w = 28
-    bar_gap = 13
-
-    bars_svg = [
-        f'<line x1="{chart_x - 4}" y1="{base_y}" x2="{chart_x + len(months) * (bar_w + bar_gap) - bar_gap + 4}" '
-        f'y2="{base_y}" stroke="{BORDER}"/>'
-    ]
-
-    for i, m in enumerate(months):
-        bx = chart_x + i * (bar_w + bar_gap)
-        cnt = m["count"]
-        bh = max(4.0, (cnt / max_m) * max_bar_h) if cnt > 0 else 3.0
-        by = base_y - bh
-        is_best = i == best_idx
-        fill = BLUE if is_best else "#263142"
-        delay = 1.25 + i * 0.045
-        bars_svg.append(
-            f'<rect x="{bx}" y="{by:.1f}" width="{bar_w}" height="{bh:.1f}" rx="4" '
-            f'fill="{fill}" class="anim-bar" style="animation-delay:{delay:.3f}s"/>'
-        )
-        bars_svg.append(
-            f'<text x="{bx + bar_w / 2:.1f}" y="{base_y + 16}" text-anchor="middle" '
-            f'class="mono" font-size="10" fill="{BLUE_BRIGHT if is_best else INK_DIM}">{esc(m["label"])}</text>'
-        )
-        if is_best:
-            pop_delay = delay + 0.42
-            bars_svg.append(
-                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
-                f'class="mono anim-pop" style="animation-delay:{pop_delay:.3f}s" '
-                f'font-size="11.5" font-weight="600" fill="{BLUE_BRIGHT}">{cnt}</text>'
-            )
-
-    # Right stats panel
-    sx = 548
-    stats = [
-        ("TOTAL CONTRIBUTIONS", f"{data['totalContributions']}", BLUE_BRIGHT),
-        ("ACTIVE DAYS", f"{data['activeDays']} / 365", GREEN),
-        ("CURRENT / BEST STREAK", f"{data['currentStreak']}d / {data['longestStreak']}d", AMBER),
-        ("BUSIEST DAY", f"{data['busiestDay']['count']} ({data['busiestDay']['date'][5:]})", PURPLE),
-    ]
-    stats_svg = [
-        f'<rect x="{sx}" y="48" width="268" height="156" rx="8" fill="{BG_SURFACE}" stroke="{BORDER_SUBTLE}"/>'
-    ]
-    for idx, (label, val, col) in enumerate(stats):
-        sy = 72 + idx * 36
-        if idx > 0:
-            stats_svg.append(f'<line x1="{sx + 14}" y1="{sy - 16}" x2="{sx + 254}" y2="{sy - 16}" stroke="{BORDER_SUBTLE}"/>')
-        stats_svg.append(
-            f'<text x="{sx + 14}" y="{sy}" class="mono" font-size="9.5" fill="{INK_DIM}">{esc(label)}</text>'
-            f'<text x="{sx + 254}" y="{sy + 1}" text-anchor="end" class="mono" font-size="12.5" font-weight="600" fill="{col}">{esc(val)}</text>'
-        )
-
-    body = f"""
-    {window_chrome(w, h, "activity.py — monthly cadence & streaks", "best month highlighted")}
-    <text x="32" y="58" class="mono" font-size="10.5" font-weight="600" fill="{INK_MUTED}">MONTHLY CONTRIBUTIONS</text>
-    {''.join(bars_svg)}
-    {''.join(stats_svg)}
-    """
-    return svg_wrap(w, h, css, body)
-
-
-def render_tile(
-    filename: str,
-    index_label: str,
-    title: str,
-    subtitle: str,
-    target_val: int,
-    unit: str,
-    accent: str,
-    delay_s: float,
-) -> None:
-    """Render one of the 3 linked world tiles with swing-in, SMIL count-up, pulse ring, and shine."""
-    w, h = 272, 160
-    defs = f"""
-    <linearGradient id="shine-{index_label}" x1="-1" y1="0" x2="1" y2="0.4">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.10"/>
-      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-      {'' if STATIC else f'<animateTransform attributeName="gradientTransform" type="translate" from="-1.5 0" to="2.5 0" dur="5.2s" begin="{delay_s + 1.0:.2f}s" repeatCount="indefinite"/>'}
-    </linearGradient>
-    <clipPath id="clip-{index_label}">
-      <rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="11"/>
-    </clipPath>
-    """
-    css = f"""
-    @keyframes tileSwing {{
-      0%   {{ opacity: 0; transform: translateY(20px) rotate(-2deg); }}
-      65%  {{ opacity: 1; transform: translateY(-3px) rotate(0.4deg); }}
-      100% {{ opacity: 1; transform: translateY(0) rotate(0deg); }}
-    }}
-    @keyframes ringPulse {{
-      0%   {{ r: 5; opacity: 0.75; }}
-      100% {{ r: 17; opacity: 0; }}
-    }}
-    @keyframes arrowNudge {{
-      0%, 100% {{ transform: translateX(0); }}
-      50%      {{ transform: translateX(4px); }}
-    }}
-    .anim-tile {{
-      opacity: 0;
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: tileSwing 0.65s cubic-bezier(0.22, 1, 0.36, 1) {delay_s:.2f}s forwards;
-    }}
-    .pulse-ring {{ animation: ringPulse 2.6s ease-out {delay_s + 0.6:.2f}s infinite; }}
-    .arrow-nudge {{ animation: arrowNudge 2.2s ease-in-out {delay_s + 0.8:.2f}s infinite; }}
-    """
-
-    # 18 SMIL <set> frames for count-up from 0 to target_val
-    frames_svg = []
-    if not STATIC:
-        steps = 18
-        step_dur = 0.036
-        for i in range(steps + 1):
-            val = round(target_val * (i / steps))
-            begin = delay_s + 0.18 + i * step_dur
-            dur_attr = f'dur="{step_dur:.3f}s"' if i < steps else ""
-            vis = "hidden"
-            frames_svg.append(
-                f'<text x="20" y="106" class="mono anim-only" font-size="34" font-weight="600" '
-                f'fill="{INK}" visibility="{vis}">{val}'
-                f'<set attributeName="visibility" to="visible" begin="{begin:.3f}s" {dur_attr} fill="freeze"/>'
-                f"</text>"
-            )
-
-    body = f"""
-    <g class="anim-tile">
-      <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{BG_CANVAS}" stroke="{BORDER}"/>
-      <rect x="1" y="1" width="{w - 2}" height="3" rx="1.5" fill="{accent}" clip-path="url(#clip-{index_label})"/>
-      <rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="11" fill="url(#shine-{index_label})" clip-path="url(#clip-{index_label})"/>
-      <circle cx="{w - 26}" cy="28" r="4" fill="{accent}"/>
-      <circle cx="{w - 26}" cy="28" r="5" stroke="{accent}" stroke-width="1.5" class="pulse-ring"/>
-      <text x="20" y="32" class="mono" font-size="10.5" font-weight="600" fill="{accent}">{esc(index_label)} / {esc(title)}</text>
-      {''.join(frames_svg)}
-      <text x="20" y="106" class="mono static-only" font-size="34" font-weight="600" fill="{INK}">{target_val}</text>
-      <text x="{24 + len(str(target_val)) * 21}" y="106" class="mono" font-size="12" fill="{INK_DIM}">{esc(unit)}</text>
-      <text x="20" y="136" class="sans" font-size="12.5" fill="{INK_MUTED}">{esc(subtitle)}</text>
-      <text x="{w - 22}" y="137" text-anchor="end" class="mono arrow-nudge" font-size="14" fill="{accent}">→</text>
-    </g>
-    """
-    out = CARDS_DIR / filename
-    out.write_text(svg_wrap(w, h, css, body, defs), encoding="utf-8")
-
-
-def render_repo_card(
-    filename: str,
-    name: str,
-    badge: str,
-    desc1: str,
-    desc2: str,
-    lang: str,
-    lang_color: str,
-    meta: str,
-    delay_s: float,
-) -> None:
-    """Render one featured repository card."""
-    w, h = 414, 142
-    css = f"""
-    @keyframes repoIn {{
-      from {{ opacity: 0; transform: translateY(10px); }}
-      to   {{ opacity: 1; transform: translateY(0); }}
-    }}
-    .anim-reveal {{
-      opacity: 0;
-      animation: repoIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) {delay_s:.2f}s forwards;
-    }}
-    """
-    body = f"""
-    <g class="anim-reveal">
-      <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{BG_CANVAS}" stroke="{BORDER}"/>
-      <rect x="18" y="20" width="8" height="8" rx="2" fill="{lang_color}"/>
-      <text x="34" y="28" class="mono" font-size="13.5" font-weight="600" fill="{BLUE_BRIGHT}">{esc(name)}</text>
-      <rect x="{w - 18 - len(badge) * 6.8 - 16:.1f}" y="14" width="{len(badge) * 6.8 + 16:.1f}" height="20" rx="6" fill="{BG_HEADER}" stroke="{BORDER_SUBTLE}"/>
-      <text x="{w - 26}" y="27.5" text-anchor="end" class="mono" font-size="10" fill="{INK_MUTED}">{esc(badge)}</text>
-      <text x="18" y="60" class="sans" font-size="13" fill="{INK_MUTED}">{esc(desc1)}</text>
-      <text x="18" y="79" class="sans" font-size="13" fill="{INK_MUTED}">{esc(desc2)}</text>
-      <line x1="18" y1="104" x2="{w - 18}" y2="104" stroke="{BORDER_SUBTLE}"/>
-      <circle cx="23" cy="121" r="4" fill="{lang_color}"/>
-      <text x="33" y="125" class="mono" font-size="11" fill="{INK_MUTED}">{esc(lang)}</text>
-      <text x="{w - 18}" y="125" text-anchor="end" class="mono" font-size="11" fill="{INK_DIM}">{esc(meta)}  →</text>
-    </g>
-    """
-    (CARDS_DIR / filename).write_text(svg_wrap(w, h, css, body), encoding="utf-8")
-
-
-def main() -> None:
-    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    CARDS_DIR.mkdir(parents=True, exist_ok=True)
-
-    (CARDS_DIR / "hero.svg").write_text(render_hero(data), encoding="utf-8")
-    (CARDS_DIR / "graph.svg").write_text(render_graph(data), encoding="utf-8")
-    (CARDS_DIR / "activity.svg").write_text(render_activity(data), encoding="utf-8")
-
-    # 3 linked world tiles
-    render_tile("tile-ml.svg", "01", "AI & ML APPS", "Med AI · Space AI · Streamlit", 12, "apps", BLUE, 1.75)
-    render_tile("tile-quant.svg", "02", "QUANT & FINTECH", "NSE Swing · Risk · Credit", 5, "repos", GREEN, 1.90)
-    render_tile("tile-nlp.svg", "03", "NLP & LEARNING", "NLP · Deep Learning · GenAI", 45, "commits", AMBER, 2.05)
-
-    # 4 featured repo cards (most advanced Med AI + core NLP + Python Quant)
-    render_repo_card(
-        "repo-brain.svg",
-        "Brain_Bleed_Detection_CT",
-        "Med AI",
-        "Intracranial hemorrhage multi-label detection on 25,000+",
-        "RSNA head CT exams using 3-window HU & patient splits.",
-        "Python / Jupyter",
-        BLUE,
-        "Live Streamlit",
-        2.25,
-    )
-    render_repo_card(
-        "repo-echonet.svg",
-        "EchoNet_Ejection_Fraction",
-        "Med AI",
-        "Left-ventricular ejection fraction prediction across 10,030",
-        "EchoNet-Dynamic ultrasound videos using R(2+1)D-18 CNN.",
-        "Python / Jupyter",
-        PURPLE,
-        "Live Streamlit",
-        2.35,
-    )
-    render_repo_card(
-        "repo-nlp.svg",
-        "NLP",
-        "Learning",
-        "Natural Language Processing experiments, text preprocessing,",
-        "and classification pipelines with an interactive web app.",
-        "Python / Jupyter",
-        AMBER,
-        "45 commits",
-        2.45,
-    )
-    render_repo_card(
-        "repo-nse.svg",
-        "nse-swing-paper-trader",
-        "Quant",
-        "NSE swing trading paper-trader and quantitative strategy",
-        "execution engine built in Python.",
-        "Python",
-        GREEN,
-        "13 commits",
-        2.55,
-    )
-
-    print(f"Rendered 10 SVG cards into {CARDS_DIR} (STATIC={int(STATIC)})")
+        for name, *_ in REPOS:
+            r = requests.get(f"https://api.github.com/repos/Anand0295/{name}", timeout=10)
+            if r.ok:
+                stars[name] = r.json().get("stargazers_count", 0)
+    except Exception as e:  # offline: keep going without stars
+        print(f"stars unavailable: {e}")
+    return stars
 
 
 if __name__ == "__main__":
-    main()
+    data = json.load(open(DATA))
+    hero()
+    tile("build", "BUILD", TECH, "#ffffff", "12", "apps",
+         "Clinical Med AI, Space AI and interactive Streamlit dashboards.", 3.1, 0)
+    tile("brand", "QUANT", STUDIO, "#ffffff", "5", "repos",
+         "NSE swing paper trading, credit risk, and market risk analytics.", 3.35, 1)
+    tile("learn", "LEARN", LEARN, INK, "45", "commits",
+         "NLP pipelines, Deep Learning, and GenAI experiments in Python.", 3.6, 2)
+    activity(data)
+    stars = repo_stars()
+    for i, (name, desc, lang, color) in enumerate(REPOS):
+        repo_card(i, name, desc, lang, color, stars.get(name))
+    section_title("What I'm", "coding", "dark")
+    section_title("What I'm", "coding", "light")
+    heatmap(data)

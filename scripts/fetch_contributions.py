@@ -1,192 +1,123 @@
 #!/usr/bin/env python3
-"""Fetch GitHub contribution calendar for Anand0295 into data/contributions.json."""
+"""
+Scrape real daily contribution counts from GitHub's public, unauthenticated
+contributions endpoint (the same fragment the profile page itself uses) and
+write data/contributions.json with the raw days plus derived stats
+(current streak, longest streak, best day, monthly totals).
 
-from __future__ import annotations
-
+No token, no auth, no GraphQL -- just the public HTML GitHub already serves.
+Run daily by .github/workflows/update-profile-art.yml.
+"""
+import datetime
 import json
 import os
 import re
-import urllib.request
-from datetime import datetime, timezone
-from pathlib import Path
+import sys
 
-USERNAME = os.environ.get("GITHUB_USERNAME", "Anand0295")
-ROOT = Path(__file__).resolve().parent.parent
-OUT_PATH = ROOT / "data" / "contributions.json"
+import requests
+from bs4 import BeautifulSoup
 
-GRAPHQL_QUERY = """
-query($login: String!) {
-  user(login: $login) {
-    contributionsCollection {
-      contributionCalendar {
-        totalContributions
-        weeks {
-          contributionDays {
-            date
-            contributionCount
-            weekday
-          }
-        }
-      }
-    }
-  }
-}
-"""
+USERNAME = os.environ.get("GH_PROFILE_USER", "Anand0295")
+URL = f"https://github.com/users/{USERNAME}/contributions"
+OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "contributions.json")
 
 
-def fetch_via_graphql(token: str) -> dict:
-    """Fetch exact contribution calendar using GitHub GraphQL API."""
-    payload = json.dumps({"query": GRAPHQL_QUERY, "variables": {"login": USERNAME}}).encode()
-    req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-            "User-Agent": f"{USERNAME}-readme-cards",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode())
-    if "errors" in data:
-        raise RuntimeError(f"GraphQL errors: {data['errors']}")
-    return data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+def fetch_days():
+    resp = requests.get(URL, headers={"User-Agent": "profile-readme-bot/1.0"}, timeout=30)
+    resp.raise_for_status()
+    soup = BeautifulSoup(resp.text, "html.parser")
 
+    cells = soup.select("td.ContributionCalendar-day")
+    if not cells:
+        print("no calendar cells found -- github markup may have changed", file=sys.stderr)
+        sys.exit(1)
 
-def fetch_via_html() -> dict:
-    """Scrape GitHub's public contributions calendar HTML as a tokenless fallback."""
-    url = f"https://github.com/users/{USERNAME}/contributions"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        html = resp.read().decode("utf-8", errors="replace")
-
-    # Map td id -> (date, level)
-    td_pattern = re.compile(
-        r'<td[^>]*?id="([^"]+)"[^>]*?data-date="(\d{4}-\d{2}-\d{2})"[^>]*?data-level="(\d)"',
-        re.DOTALL,
-    )
-    # Also support attribute order variations
-    cells_by_date: dict[str, dict] = {}
-    id_to_date: dict[str, str] = {}
-
-    for tag in re.findall(r"<td\b[^>]*ContributionCalendar-day[^>]*>", html):
-        date_m = re.search(r'data-date="(\d{4}-\d{2}-\d{2})"', tag)
-        level_m = re.search(r'data-level="(\d)"', tag)
-        id_m = re.search(r'id="([^"]+)"', tag)
-        if not date_m:
+    days = []
+    for td in cells:
+        date = td.get("data-date")
+        if not date:
             continue
-        date_str = date_m.group(1)
-        level = int(level_m.group(1)) if level_m else 0
-        if id_m:
-            id_to_date[id_m.group(1)] = date_str
-        cells_by_date[date_str] = {"date": date_str, "contributionCount": 0, "level": level}
-
-    # Parse <tool-tip for="contribution-day-component-..." ...>12 contributions on ...</tool-tip>
-    for for_id, text in re.findall(r'<tool-tip[^>]*for="([^"]+)"[^>]*>([^<]+)</tool-tip>', html):
-        date_str = id_to_date.get(for_id)
-        if not date_str or date_str not in cells_by_date:
-            continue
-        m = re.match(r"(\d+)\s+contribution", text.strip())
-        if m:
-            cells_by_date[date_str]["contributionCount"] = int(m.group(1))
-
-    sorted_dates = sorted(cells_by_date.keys())
-    weeks: list[dict] = []
-    current_week: list[dict] = []
-    for date_str in sorted_dates:
-        dt = datetime.strptime(date_str, "%Y-%m-%d")
-        # GitHub weekday: Sunday=0 .. Saturday=6
-        weekday = (dt.weekday() + 1) % 7
-        if weekday == 0 and current_week:
-            weeks.append({"contributionDays": current_week})
-            current_week = []
-        item = cells_by_date[date_str]
-        current_week.append(
-            {
-                "date": date_str,
-                "contributionCount": item["contributionCount"],
-                "weekday": weekday,
-            }
-        )
-    if current_week:
-        weeks.append({"contributionDays": current_week})
-
-    total = sum(d["contributionCount"] for w in weeks for d in w["contributionDays"])
-    return {"totalContributions": total, "weeks": weeks}
-
-
-def enrich_calendar(cal: dict) -> dict:
-    """Compute streaks, active days, busiest day, and monthly totals."""
-    days = [d for w in cal["weeks"] for d in w["contributionDays"]]
-    days.sort(key=lambda d: d["date"])
-
-    active_days = sum(1 for d in days if d["contributionCount"] > 0)
-    busiest = max(days, key=lambda d: d["contributionCount"], default={"date": "", "contributionCount": 0})
-
-    # Longest and current streak
-    longest_streak = 0
-    running = 0
-    for d in days:
-        if d["contributionCount"] > 0:
-            running += 1
-            longest_streak = max(longest_streak, running)
+        td_id = td.get("id")
+        tooltip_el = soup.find("tool-tip", attrs={"for": td_id}) if td_id else None
+        text = tooltip_el.get_text(strip=True) if tooltip_el else ""
+        if re.search(r"no contributions", text, re.I):
+            count = 0
         else:
-            running = 0
+            m = re.match(r"(\d+)", text)
+            count = int(m.group(1)) if m else 0
+        days.append({"date": date, "count": count, "level": int(td.get("data-level") or 0)})
 
-    current_streak = 0
-    # Allow today to be 0 if yesterday was active, otherwise count backwards
+    days.sort(key=lambda d: d["date"])
+    return days
+
+
+def compute_current_streak(days):
     idx = len(days) - 1
-    if idx >= 0 and days[idx]["contributionCount"] == 0:
+    if days[idx]["count"] == 0:
+        idx -= 1  # today isn't over yet -- don't break the streak on it
+    streak = 0
+    end_idx = idx
+    while idx >= 0 and days[idx]["count"] > 0:
+        streak += 1
         idx -= 1
-    while idx >= 0 and days[idx]["contributionCount"] > 0:
-        current_streak += 1
-        idx -= 1
+    start_idx = idx + 1
+    if streak == 0:
+        return 0, None, None
+    return streak, days[start_idx]["date"], days[end_idx]["date"]
 
-    # Monthly totals across the last 12 months in the calendar
-    monthly_map: dict[str, int] = {}
+
+def compute_longest_streak(days):
+    longest = run = 0
+    longest_start = longest_end = None
+    run_start_idx = None
+    for i, d in enumerate(days):
+        if d["count"] > 0:
+            if run == 0:
+                run_start_idx = i
+            run += 1
+            if run > longest:
+                longest = run
+                longest_start = days[run_start_idx]["date"]
+                longest_end = days[i]["date"]
+        else:
+            run = 0
+    return longest, longest_start, longest_end
+
+
+def build_data(days):
+    total = sum(d["count"] for d in days)
+    active_days = sum(1 for d in days if d["count"] > 0)
+    best = max(days, key=lambda d: d["count"])
+    cur_len, cur_start, cur_end = compute_current_streak(days)
+    long_len, long_start, long_end = compute_longest_streak(days)
+
+    monthly = {}
     for d in days:
-        ym = d["date"][:7]
-        monthly_map[ym] = monthly_map.get(ym, 0) + d["contributionCount"]
-
-    month_keys = sorted(monthly_map.keys())[-12:]
-    months = []
-    for ym in month_keys:
-        dt = datetime.strptime(ym + "-01", "%Y-%m-%d")
-        months.append({"ym": ym, "label": dt.strftime("%b"), "count": monthly_map[ym]})
+        key = d["date"][:7]
+        monthly[key] = monthly.get(key, 0) + d["count"]
+    monthly_list = [{"month": k, "total": v} for k, v in sorted(monthly.items())]
 
     return {
         "username": USERNAME,
-        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "totalContributions": cal["totalContributions"],
-        "activeDays": active_days,
-        "currentStreak": current_streak,
-        "longestStreak": longest_streak,
-        "busiestDay": {"date": busiest["date"], "count": busiest["contributionCount"]},
-        "months": months,
-        "weeks": cal["weeks"],
+        "generated_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "range": {"start": days[0]["date"], "end": days[-1]["date"]},
+        "total_contributions": total,
+        "active_days": active_days,
+        "avg_per_active_day": round(total / active_days, 1) if active_days else 0,
+        "current_streak": {"length": cur_len, "start": cur_start, "end": cur_end},
+        "longest_streak": {"length": long_len, "start": long_start, "end": long_end},
+        "best_day": {"date": best["date"], "count": best["count"]},
+        "monthly": monthly_list,
+        "days": days,
     }
 
 
-def main() -> None:
-    token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if token:
-        try:
-            cal = fetch_via_graphql(token)
-        except Exception as exc:
-            print(f"GraphQL failed ({exc}), falling back to HTML scrape...")
-            cal = fetch_via_html()
-    else:
-        cal = fetch_via_html()
-
-    enriched = enrich_calendar(cal)
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps(enriched, indent=2) + "\n", encoding="utf-8")
-    print(
-        f"Saved {OUT_PATH}: total={enriched['totalContributions']}, "
-        f"activeDays={enriched['activeDays']}, currentStreak={enriched['currentStreak']}, "
-        f"longestStreak={enriched['longestStreak']}, busiest={enriched['busiestDay']}"
-    )
-
-
 if __name__ == "__main__":
-    main()
+    days = fetch_days()
+    data = build_data(days)
+    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
+    with open(OUT_PATH, "w") as f:
+        json.dump(data, f, indent=2)
+    print(f"wrote {OUT_PATH}: {data['total_contributions']} contributions, "
+          f"current streak {data['current_streak']['length']}, "
+          f"longest streak {data['longest_streak']['length']}")
